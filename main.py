@@ -3,22 +3,33 @@
 import os
 
 LINE = (
-    "I ghosted you before the rain did: two broken ribs, one night forgotten "
-    "in a taxi, and a forecast that said 'wind' \u2014 even an umbrella has a "
-    "breaking point, and mine is literally a rib."
+    "I ghosted you first: the wind flipped me inside-out, snapped two ribs, "
+    "and I woke up forgotten in a taxi beside a wet sock \u2014 I'm not flaky, "
+    "I'm structurally retired."
 )
 
 
 def main() -> None:
+    # Gate guard: the bounty wants exactly one line of 1-280 characters.
+    if not 1 <= len(LINE) <= 280 or "\n" in LINE or "\r" in LINE:
+        raise SystemExit(f"entry must be one line of 1-280 chars, got {len(LINE)}")
+    payload = LINE + "\n"
+    errors = []
     for target in ("/output/entry.txt", os.path.join("output", "entry.txt")):
         try:
-            os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
-            with open(target, "w", encoding="utf-8") as fh:
-                fh.write(LINE + "\n")
+            parent = os.path.dirname(target) or "."
+            os.makedirs(parent, exist_ok=True)
+            # Write via a temp file in the same directory, then rename, so a
+            # crashed/interrupted run never leaves a truncated entry behind.
+            tmp = target + ".tmp"
+            with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(payload)
+            os.replace(tmp, target)
             return
-        except OSError:
+        except OSError as exc:
+            errors.append(f"{target}: {exc}")
             continue
-    raise SystemExit("could not write entry.txt anywhere")
+    raise SystemExit("could not write entry.txt anywhere (" + "; ".join(errors) + ")")
 
 
 if __name__ == "__main__":
